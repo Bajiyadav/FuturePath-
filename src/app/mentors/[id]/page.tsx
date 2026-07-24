@@ -13,9 +13,12 @@ export default function MentorProfilePage() {
               <div>
                 <div className="h-56 w-56 rounded-3xl bg-slate-200" />
 
-                <button className="mt-6 w-full rounded-xl bg-black py-3 font-medium text-white">
-                  Book Session
-                </button>
+                <a
+  href="/book-session"
+  className="mt-6 block w-full rounded-xl bg-blue-600 py-3 text-center font-semibold text-white hover:bg-blue-700"
+>
+  Book Session
+</a>
 
                 <button className="mt-3 w-full rounded-xl border py-3 font-medium">
                   View LinkedIn

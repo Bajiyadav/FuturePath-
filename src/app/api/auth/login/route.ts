@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
+import { cookies } from "next/headers";
+
 import { prisma } from "@/lib/prisma";
+import { createToken } from "@/lib/auth/session";
 
 export async function POST(request: Request) {
   try {
@@ -40,6 +43,22 @@ export async function POST(request: Request) {
       );
     }
 
+    const token = await createToken({
+      userId: user.id,
+      email: user.email,
+      role: user.role,
+    });
+
+    const cookieStore = await cookies();
+
+    cookieStore.set("futurepath_session", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 7,
+    });
+
     return NextResponse.json({
       success: true,
       user: {
@@ -53,8 +72,12 @@ export async function POST(request: Request) {
     console.error(error);
 
     return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: 500 }
+      {
+        error: "Internal Server Error",
+      },
+      {
+        status: 500,
+      }
     );
   }
 }

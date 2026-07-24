@@ -4,14 +4,13 @@ import { prisma } from "@/lib/prisma";
 
 export default async function MentorsPage() {
 const mentors = await prisma.mentor.findMany({
-where: {
-status: "APPROVED",
-},
-include: {
-user: true,
-},
+  where: {
+    status: "APPROVED",
+  },
+  include: {
+    user: true,
+  },
 });
-
 return (
 <> <Navbar />
 

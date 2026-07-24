@@ -35,13 +35,15 @@ const data = await response.json();
 setLoading(false);
 
 if (response.ok) {
-  alert(
-    `Login Success! Role: ${data.user.role}`
-  );
+  if (data.user.role === "ADMIN") {
+    window.location.href = "/admin";
+  } else if (data.user.role === "MENTOR") {
+    window.location.href = "/mentor";
+  } else {
+    window.location.href = "/student";
+  }
 } else {
-  alert(
-    data.error || "Login failed"
-  );
+  alert(data.error || "Login failed");
 }
 
 

@@ -57,8 +57,7 @@ setLoading(true);
           "application/json",
       },
       body: JSON.stringify({
-        studentId:
-          "cmqq5qtfy000104l8043l150y",
+        studentId: "TEMP_STUDENT_ID",
         score: data.score,
         topDomain:
           data.topDomain,

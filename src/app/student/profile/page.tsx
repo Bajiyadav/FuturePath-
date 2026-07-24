@@ -44,8 +44,7 @@ const response = await fetch(
         "application/json",
     },
     body: JSON.stringify({
-      studentId:
-        "cmqq5qtfy000104l8043l150y",
+      
 
       institution,
       degree,
