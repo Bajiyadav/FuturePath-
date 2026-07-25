@@ -1,0 +1,437 @@
+generator client {
+  provider = "prisma-client-js"  // ✅ Standard, not the experimental one
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// AUTH MODELS
+// ============================================
+
+model User {
+  id            String         @id @default(cuid())
+  name          String?
+  email         String         @unique
+  password      String?
+  role          UserRole       @default(STUDENT)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  emailVerified DateTime?
+  image         String?
+  phone         String?
+  deletedAt     DateTime?      // ✅ Soft delete
+
+  accounts      Account[]
+  mentor        Mentor?
+  notifications Notification[]
+  sessions      Session[]
+  student       Student?
+  passwordResets PasswordResetToken[]  // ✅ Relation
+
+  @@index([role])
+  @@index([deletedAt])
+  @@index([createdAt])
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expires])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@index([expires])
+}
+
+// ✅ NEW: for forgot password flow
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique  // ✅ Store hash, not raw token
+  expires   DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expires])
+}
+
+// ============================================
+// STUDENT
+// ============================================
+
+model Student {
+  id             String          @id @default(cuid())
+  userId         String          @unique
+  educationLevel EducationLevel?
+  institution    String?
+  currentYear    String?
+  degree         String?
+  skills         String[]        @default([])
+  interests      String[]        @default([])
+  careerGoal     String?
+  bio            String?
+  linkedinUrl    String?
+  githubUrl      String?
+  careerScore    Int?
+  resumeUrl      String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  deletedAt      DateTime?       // ✅ Soft delete
+
+  assessments    Assessment[]
+  bookings       Booking[]
+  certificates   Certificate[]
+  roadmaps       Roadmap[]
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([deletedAt])
+  @@index([createdAt])
+}
+
+// ============================================
+// MENTOR
+// ============================================
+
+model Mentor {
+  id              String         @id @default(cuid())
+  userId          String         @unique
+  slug            String         @unique  // ✅ NEW: for /mentors/[slug] routes
+  status          MentorStatus   @default(PENDING)
+  expertise       String[]       @default([])
+  domains         String[]       @default([])
+  experience      Int?
+  currentRole     String?
+  company         String?
+  bio             String?
+  linkedinUrl     String?
+  hourlyRate      Float          @default(0)
+  rating          Float          @default(0)
+  totalReviews    Int            @default(0)
+  totalSessions   Int            @default(0)
+  rejectionReason String?
+  approvedAt      DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  deletedAt       DateTime?      // ✅ Soft delete
+
+  availability    Availability[]
+  bookings        Booking[]
+  notes           MeetingNote[]
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resources       Resource[]
+  reviews         Review[]
+
+  @@index([slug])
+  @@index([status])
+  @@index([rating(sort: Desc)])  // ✅ Sorted index for top-rated
+  @@index([deletedAt])
+  @@index([status, rating(sort: Desc)])  // ✅ Composite for filtered + sorted
+}
+
+model Availability {
+  id        String  @id @default(cuid())
+  mentorId  String
+  dayOfWeek Int
+  startTime String
+  endTime   String
+  isActive  Boolean @default(true)
+  mentor    Mentor  @relation(fields: [mentorId], references: [id], onDelete: Cascade)
+
+  @@index([mentorId])
+  @@index([mentorId, dayOfWeek, isActive])  // ✅ Composite for availability lookup
+}
+
+// ============================================
+// BOOKING
+// ============================================
+
+model Booking {
+  id            String        @id @default(cuid())
+  studentId     String
+  mentorId      String
+  scheduledAt   DateTime
+  duration      Int           @default(60)
+  status        BookingStatus @default(PENDING)
+  meetLink      String?
+  notes         String?
+  amount        Float         @default(0)
+  paymentId     String?
+  paymentStatus String        @default("pending")
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  // ✅ NEW: audit fields
+  cancelledAt   DateTime?
+  cancelledBy   String?       // userId
+  completedAt   DateTime?
+  confirmedAt   DateTime?
+
+  mentor        Mentor        @relation(fields: [mentorId], references: [id], onDelete: Cascade)
+  student       Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  meetingNote   MeetingNote?
+  review        Review?
+
+  @@index([scheduledAt])
+  @@index([studentId])
+  @@index([mentorId])
+  @@index([status])
+  @@index([status, scheduledAt])  // ✅ Composite for upcoming bookings
+  @@index([studentId, status, scheduledAt])  // ✅ Composite for student dashboard
+  @@index([mentorId, status, scheduledAt])   // ✅ Composite for mentor dashboard
+}
+
+model MeetingNote {
+  id          String   @id @default(cuid())
+  bookingId   String   @unique
+  mentorId    String
+  content     String
+  actionItems String[] @default([])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  booking     Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  mentor      Mentor   @relation(fields: [mentorId], references: [id], onDelete: Cascade)
+
+  @@index([mentorId])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  bookingId String   @unique
+  mentorId  String
+  rating    Int      // Add @db.SmallInt or check 1-5 in app
+  comment   String?
+  createdAt DateTime @default(now())
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  mentor    Mentor   @relation(fields: [mentorId], references: [id], onDelete: Cascade)
+
+  @@index([mentorId])
+  @@index([mentorId, createdAt(sort: Desc)])  // ✅ For review lists
+}
+
+// ============================================
+// ASSESSMENT & ROADMAP
+// ============================================
+
+model Assessment {
+  id                 String   @id @default(cuid())
+  studentId          String
+  type               String
+  answers            Json
+  result             Json
+  score              Int?
+  recommendedDomains String[] @default([])
+  createdAt          DateTime @default(now())
+  student            Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@index([studentId, createdAt(sort: Desc)])  // ✅ For "latest assessment"
+  @@index([type])
+}
+
+model Roadmap {
+  id          String   @id @default(cuid())
+  studentId   String
+  domain      String
+  title       String
+  description String?
+  milestones  Json
+  duration    String?
+  status      String   @default("active")
+  progress    Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  student     Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@index([studentId, status, updatedAt(sort: Desc)])  // ✅ Active roadmaps
+}
+
+// ============================================
+// AI / CHAT
+// ============================================
+
+model AiChat {
+  id        String   @id @default(cuid())
+  userId    String   // ✅ Not a relation — but should add one for cascade
+  messages  Json
+  context   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([userId, updatedAt(sort: Desc)])
+}
+
+// ============================================
+// RESOURCES & CONTENT
+// ============================================
+
+model Resource {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  type        String
+  url         String
+  category    String?
+  domain      String?
+  mentorId    String?
+  isPublic    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  mentor      Mentor?  @relation(fields: [mentorId], references: [id])
+
+  @@index([category])
+  @@index([domain])
+  @@index([isPublic, createdAt(sort: Desc)])
+  @@index([mentorId])
+}
+
+model BlogPost {
+  id          String    @id @default(cuid())
+  title       String
+  slug        String    @unique
+  excerpt     String?
+  content     String
+  coverImage  String?
+  category    String?
+  tags        String[]  @default([])
+  author      String?
+  published   Boolean   @default(false)
+  views       Int       @default(0)
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([slug])
+  @@index([published, publishedAt(sort: Desc)])  // ✅ For blog listing
+  @@index([category])
+}
+
+model SuccessStory {
+  id        String   @id @default(cuid())
+  name      String
+  role      String
+  company   String
+  story     String
+  image     String?
+  videoUrl  String?
+  isPublic  Boolean  @default(true)  // ✅ NEW
+  createdAt DateTime @default(now())
+
+  @@index([isPublic, createdAt(sort: Desc)])
+}
+
+model Certificate {
+  id        String   @id @default(cuid())
+  studentId String
+  title     String
+  domain    String
+  issuedAt  DateTime @default(now())
+  pdfUrl    String?
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@index([studentId, issuedAt(sort: Desc)])
+}
+
+// ============================================
+// NOTIFICATIONS
+// ============================================
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  type      String
+  isRead    Boolean  @default(false)
+  readAt    DateTime?  // ✅ NEW: track when read
+  link      String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, isRead, createdAt(sort: Desc)])  // ✅ Unread first
+}
+
+model ContactInquiry {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  subject   String
+  message   String
+  isRead    Boolean  @default(false)
+  readAt    DateTime?  // ✅ NEW
+  createdAt DateTime @default(now())
+
+  @@index([isRead, createdAt(sort: Desc)])
+  @@index([email])
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum UserRole {
+  STUDENT
+  MENTOR
+  ADMIN
+}
+
+enum EducationLevel {
+  HIGH_SCHOOL
+  UNDERGRADUATE
+  GRADUATE
+  POSTGRADUATE
+  WORKING_PROFESSIONAL
+}
+
+enum MentorStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
