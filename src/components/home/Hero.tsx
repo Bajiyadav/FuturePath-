@@ -1,116 +1,82 @@
 "use client";
 
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { motion } from "framer-motion";
+import { CheckCircle2 } from "lucide-react";
+import { Float, FadeUp } from "@/components/ui/animations";
 
-export default function Hero() {
-return ( <section className="relative overflow-hidden bg-slate-950 text-white"> <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,#2563eb40,transparent_40%),radial-gradient(circle_at_bottom_right,#7c3aed40,transparent_40%)]" />
+const features = [
+  "Resume Optimization",
+  "AI Career Roadmap",
+  "Mentor Matching",
+  "Skill Gap Analysis",
+];
 
+export default function CareerReadinessCard() {
+  return (
+    <Float>
+      <FadeUp delay={0.2}>
+        <div className="relative">
+          <div className="overflow-hidden rounded-3xl border border-white/10 bg-white/5 p-8 backdrop-blur-xl">
 
-  <div className="relative mx-auto max-w-7xl px-6 py-32">
-    <div className="grid items-center gap-16 lg:grid-cols-2">
-      <div>
-        <div className="inline-flex rounded-full border border-blue-500/30 bg-blue-500/10 px-4 py-2 text-sm text-blue-300">
-          FuturePath Career Intelligence Platform
-        </div>
+            <div className="mb-8 flex items-center justify-between">
+              <div>
+                <p className="text-sm text-slate-400">
+                  AI Assessment
+                </p>
 
-        <h1 className="mt-8 text-6xl font-extrabold leading-tight lg:text-8xl">
-          Turn Career
-          <span className="block bg-gradient-to-r from-blue-400 via-cyan-300 to-indigo-400 bg-clip-text text-transparent">
-            Confusion
-          </span>
-          Into Clarity
-        </h1>
+                <h3 className="mt-2 text-2xl font-bold">
+                  Career Readiness
+                </h3>
+              </div>
 
-        <p className="mt-8 max-w-2xl text-xl text-slate-400">
-          Discover the right career path, connect with elite
-          mentors, and receive personalized AI-powered guidance
-          to accelerate your professional growth.
-        </p>
-
-        <div className="mt-10 flex flex-wrap gap-4">
-          <Link
-            href="/signup"
-            className="rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-8 py-4 font-semibold text-white transition hover:scale-105"
-          >
-            Start Your Journey
-          </Link>
-
-          <Link
-            href="/mentors"
-            className="rounded-2xl border border-white/10 px-8 py-4 font-semibold backdrop-blur hover:bg-white/5"
-          >
-            Explore Mentors
-          </Link>
-        </div>
-
-        <div className="mt-14 flex gap-10">
-          <div>
-            <div className="text-4xl font-bold">55K+</div>
-            <div className="text-slate-400">
-              Industry Experts
-            </div>
-          </div>
-
-          <div>
-            <div className="text-4xl font-bold">150+</div>
-            <div className="text-slate-400">
-              Career Domains
-            </div>
-          </div>
-
-          <div>
-            <div className="text-4xl font-bold">92%</div>
-            <div className="text-slate-400">
-              Success Rate
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="relative">
-        <div className="rounded-3xl border border-white/10 bg-white/5 p-8 backdrop-blur-xl">
-          <div className="mb-6 flex items-center justify-between">
-            <h3 className="text-2xl font-bold">
-              Career Readiness
-            </h3>
-
-            <span className="rounded-full bg-green-500/20 px-3 py-1 text-green-400">
-              Excellent
-            </span>
-          </div>
-
-          <div className="mb-6 h-4 rounded-full bg-slate-800">
-            <div className="h-4 w-[82%] rounded-full bg-gradient-to-r from-blue-500 to-indigo-600" />
-          </div>
-
-          <div className="text-right text-5xl font-bold">
-            82%
-          </div>
-
-          <div className="mt-10 space-y-4">
-            <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-              Resume Optimization
+              <span className="rounded-full bg-emerald-500/20 px-4 py-2 text-sm font-semibold text-emerald-400">
+                Excellent
+              </span>
             </div>
 
-            <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-              AI Career Roadmap
+            <div className="mb-4 flex items-end justify-between">
+              <span className="text-slate-400">
+                Progress
+              </span>
+
+              <span className="text-5xl font-extrabold text-white">
+                82%
+              </span>
             </div>
 
-            <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-              Mentor Matching
+            <div className="mb-10 h-3 overflow-hidden rounded-full bg-slate-800">
+              <motion.div
+                initial={{ width: 0 }}
+                whileInView={{ width: "82%" }}
+                viewport={{ once: true }}
+                transition={{ duration: 1.5 }}
+                className="h-full rounded-full bg-gradient-to-r from-blue-500 via-cyan-500 to-indigo-600"
+              />
             </div>
 
-            <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-              Skill Gap Analysis
+            <div className="space-y-4">
+              {features.map((feature) => (
+                <motion.div
+                  key={feature}
+                  whileHover={{
+                    scale: 1.03,
+                    x: 8,
+                  }}
+                  transition={{ duration: 0.2 }}
+                  className="flex cursor-pointer items-center gap-4 rounded-2xl border border-white/10 bg-white/5 p-4 transition-colors hover:border-blue-500/40 hover:bg-white/10"
+                >
+                  <CheckCircle2 className="h-5 w-5 text-cyan-400" />
+
+                  <span className="font-medium">
+                    {feature}
+                  </span>
+                </motion.div>
+              ))}
             </div>
+
           </div>
         </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-
-);
+      </FadeUp>
+    </Float>
+  );
 }

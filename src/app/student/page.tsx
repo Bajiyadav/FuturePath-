@@ -1,7 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
-
 // ✅ Parallel data fetching
 async function getDashboardData(userId: string) {
   const student = await prisma.student.findUnique({
@@ -156,9 +155,21 @@ export default async function StudentDashboard() {
                       {new Date(booking.scheduledAt).toLocaleString()}
                     </p>
                   </div>
-                  <span className="rounded-full bg-green-500/20 px-3 py-1 text-xs text-green-400">
-                    Confirmed
-                  </span>
+                 <span
+  className={`rounded-full px-3 py-1 text-xs font-semibold ${
+    booking.status === "PENDING"
+      ? "bg-yellow-500/20 text-yellow-400"
+      : booking.status === "CONFIRMED"
+      ? "bg-green-500/20 text-green-400"
+      : booking.status === "COMPLETED"
+      ? "bg-blue-500/20 text-blue-400"
+      : booking.status === "CANCELLED"
+      ? "bg-red-500/20 text-red-400"
+      : "bg-gray-500/20 text-gray-400"
+  }`}
+>
+  {booking.status}
+</span>
                 </div>
               ))}
             </div>
