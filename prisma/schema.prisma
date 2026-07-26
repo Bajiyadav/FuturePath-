@@ -1,11 +1,10 @@
 generator client {
-  provider = "prisma-client-js"  // ✅ Standard, not the experimental one
+  provider = "prisma-client-js" // ✅ Standard, not the experimental one
   output   = "../src/generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 // ============================================
@@ -13,24 +12,26 @@ datasource db {
 // ============================================
 
 model User {
-  id            String         @id @default(cuid())
+  id            String    @id @default(cuid())
   name          String?
-  email         String         @unique
+  email         String    @unique
   password      String?
-  role          UserRole       @default(STUDENT)
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  role          UserRole  @default(STUDENT)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
   emailVerified DateTime?
   image         String?
   phone         String?
-  deletedAt     DateTime?      // ✅ Soft delete
+  deletedAt     DateTime? // ✅ Soft delete
 
-  accounts      Account[]
-  mentor        Mentor?
-  notifications Notification[]
-  sessions      Session[]
-  student       Student?
-  passwordResets PasswordResetToken[]  // ✅ Relation
+  accounts           Account[]
+  mentor             Mentor?
+  mentorApplications MentorApplication[]
+  notifications      Notification[]
+  sessions           Session[]
+  student            Student?
+  passwordResets     PasswordResetToken[] // ✅ Relation
+  careerApplications CareerApplication[]
 
   @@index([role])
   @@index([deletedAt])
@@ -78,13 +79,13 @@ model VerificationToken {
 
 // ✅ NEW: for forgot password flow
 model PasswordResetToken {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String
-  tokenHash String   @unique  // ✅ Store hash, not raw token
+  tokenHash String    @unique // ✅ Store hash, not raw token
   expires   DateTime
   usedAt    DateTime?
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([expires])
@@ -111,13 +112,13 @@ model Student {
   resumeUrl      String?
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
-  deletedAt      DateTime?       // ✅ Soft delete
+  deletedAt      DateTime? // ✅ Soft delete
 
-  assessments    Assessment[]
-  bookings       Booking[]
-  certificates   Certificate[]
-  roadmaps       Roadmap[]
-  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assessments  Assessment[]
+  bookings     Booking[]
+  certificates Certificate[]
+  roadmaps     Roadmap[]
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([deletedAt])
   @@index([createdAt])
@@ -128,39 +129,39 @@ model Student {
 // ============================================
 
 model Mentor {
-  id              String         @id @default(cuid())
-  userId          String         @unique
-  slug            String         @unique  // ✅ NEW: for /mentors/[slug] routes
-  status          MentorStatus   @default(PENDING)
-  expertise       String[]       @default([])
-  domains         String[]       @default([])
+  id              String       @id @default(cuid())
+  userId          String       @unique
+  slug            String       @unique // ✅ NEW: for /mentors/[slug] routes
+  status          MentorStatus @default(PENDING)
+  expertise       String[]     @default([])
+  domains         String[]     @default([])
   experience      Int?
   currentRole     String?
   company         String?
   bio             String?
   linkedinUrl     String?
-  hourlyRate      Float          @default(0)
-  rating          Float          @default(0)
-  totalReviews    Int            @default(0)
-  totalSessions   Int            @default(0)
+  hourlyRate      Float        @default(0)
+  rating          Float        @default(0)
+  totalReviews    Int          @default(0)
+  totalSessions   Int          @default(0)
   rejectionReason String?
   approvedAt      DateTime?
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
-  deletedAt       DateTime?      // ✅ Soft delete
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  deletedAt       DateTime? // ✅ Soft delete
 
-  availability    Availability[]
-  bookings        Booking[]
-  notes           MeetingNote[]
-  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  resources       Resource[]
-  reviews         Review[]
+  availability Availability[]
+  bookings     Booking[]
+  notes        MeetingNote[]
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resources    Resource[]
+  reviews      Review[]
 
   @@index([slug])
   @@index([status])
-  @@index([rating(sort: Desc)])  // ✅ Sorted index for top-rated
+  @@index([rating(sort: Desc)]) // ✅ Sorted index for top-rated
   @@index([deletedAt])
-  @@index([status, rating(sort: Desc)])  // ✅ Composite for filtered + sorted
+  @@index([status, rating(sort: Desc)]) // ✅ Composite for filtered + sorted
 }
 
 model Availability {
@@ -173,7 +174,7 @@ model Availability {
   mentor    Mentor  @relation(fields: [mentorId], references: [id], onDelete: Cascade)
 
   @@index([mentorId])
-  @@index([mentorId, dayOfWeek, isActive])  // ✅ Composite for availability lookup
+  @@index([mentorId, dayOfWeek, isActive]) // ✅ Composite for availability lookup
 }
 
 // ============================================
@@ -196,22 +197,22 @@ model Booking {
   updatedAt     DateTime      @updatedAt
   // ✅ NEW: audit fields
   cancelledAt   DateTime?
-  cancelledBy   String?       // userId
+  cancelledBy   String? // userId
   completedAt   DateTime?
   confirmedAt   DateTime?
 
-  mentor        Mentor        @relation(fields: [mentorId], references: [id], onDelete: Cascade)
-  student       Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  meetingNote   MeetingNote?
-  review        Review?
+  mentor      Mentor       @relation(fields: [mentorId], references: [id], onDelete: Cascade)
+  student     Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  meetingNote MeetingNote?
+  review      Review?
 
   @@index([scheduledAt])
   @@index([studentId])
   @@index([mentorId])
   @@index([status])
-  @@index([status, scheduledAt])  // ✅ Composite for upcoming bookings
-  @@index([studentId, status, scheduledAt])  // ✅ Composite for student dashboard
-  @@index([mentorId, status, scheduledAt])   // ✅ Composite for mentor dashboard
+  @@index([status, scheduledAt]) // ✅ Composite for upcoming bookings
+  @@index([studentId, status, scheduledAt]) // ✅ Composite for student dashboard
+  @@index([mentorId, status, scheduledAt]) // ✅ Composite for mentor dashboard
 }
 
 model MeetingNote {
@@ -232,14 +233,14 @@ model Review {
   id        String   @id @default(cuid())
   bookingId String   @unique
   mentorId  String
-  rating    Int      // Add @db.SmallInt or check 1-5 in app
+  rating    Int // Add @db.SmallInt or check 1-5 in app
   comment   String?
   createdAt DateTime @default(now())
   booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   mentor    Mentor   @relation(fields: [mentorId], references: [id], onDelete: Cascade)
 
   @@index([mentorId])
-  @@index([mentorId, createdAt(sort: Desc)])  // ✅ For review lists
+  @@index([mentorId, createdAt(sort: Desc)]) // ✅ For review lists
 }
 
 // ============================================
@@ -258,7 +259,7 @@ model Assessment {
   student            Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   @@index([studentId])
-  @@index([studentId, createdAt(sort: Desc)])  // ✅ For "latest assessment"
+  @@index([studentId, createdAt(sort: Desc)]) // ✅ For "latest assessment"
   @@index([type])
 }
 
@@ -277,7 +278,7 @@ model Roadmap {
   student     Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   @@index([studentId])
-  @@index([studentId, status, updatedAt(sort: Desc)])  // ✅ Active roadmaps
+  @@index([studentId, status, updatedAt(sort: Desc)]) // ✅ Active roadmaps
 }
 
 // ============================================
@@ -286,7 +287,7 @@ model Roadmap {
 
 model AiChat {
   id        String   @id @default(cuid())
-  userId    String   // ✅ Not a relation — but should add one for cascade
+  userId    String // ✅ Not a relation — but should add one for cascade
   messages  Json
   context   String?
   createdAt DateTime @default(now())
@@ -337,7 +338,7 @@ model BlogPost {
   updatedAt   DateTime  @updatedAt
 
   @@index([slug])
-  @@index([published, publishedAt(sort: Desc)])  // ✅ For blog listing
+  @@index([published, publishedAt(sort: Desc)]) // ✅ For blog listing
   @@index([category])
 }
 
@@ -349,7 +350,7 @@ model SuccessStory {
   story     String
   image     String?
   videoUrl  String?
-  isPublic  Boolean  @default(true)  // ✅ NEW
+  isPublic  Boolean  @default(true) // ✅ NEW
   createdAt DateTime @default(now())
 
   @@index([isPublic, createdAt(sort: Desc)])
@@ -373,31 +374,31 @@ model Certificate {
 // ============================================
 
 model Notification {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String
   title     String
   message   String
   type      String
-  isRead    Boolean  @default(false)
-  readAt    DateTime?  // ✅ NEW: track when read
+  isRead    Boolean   @default(false)
+  readAt    DateTime? // ✅ NEW: track when read
   link      String?
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
-  @@index([userId, isRead, createdAt(sort: Desc)])  // ✅ Unread first
+  @@index([userId, isRead, createdAt(sort: Desc)]) // ✅ Unread first
 }
 
 model ContactInquiry {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   name      String
   email     String
   phone     String?
   subject   String
   message   String
-  isRead    Boolean  @default(false)
-  readAt    DateTime?  // ✅ NEW
-  createdAt DateTime @default(now())
+  isRead    Boolean   @default(false)
+  readAt    DateTime? // ✅ NEW
+  createdAt DateTime  @default(now())
 
   @@index([isRead, createdAt(sort: Desc)])
   @@index([email])
@@ -434,4 +435,79 @@ enum BookingStatus {
   COMPLETED
   CANCELLED
   NO_SHOW
+}
+
+model MentorApplication {
+  id          String                  @id @default(cuid())
+  userId      String?
+  fullName    String
+  email       String
+  phone       String?
+  linkedinUrl String?
+  expertise   String
+  experience  String
+  bio         String                  @db.Text
+  status      MentorApplicationStatus @default(PENDING)
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @updatedAt
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([email])
+}
+
+enum MentorApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model CareerApplication {
+  id          String                  @id @default(cuid())
+  userId      String?
+  fullName    String
+  email       String
+  phone       String?
+  linkedinUrl String?
+  roleTitle   String
+  resumeUrl   String?
+  coverLetter String?                 @db.Text
+  status      CareerApplicationStatus @default(PENDING)
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @updatedAt
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([email])
+  @@index([roleTitle])
+}
+
+enum CareerApplicationStatus {
+  PENDING
+  REVIEWING
+  INTERVIEWING
+  OFFERED
+  REJECTED
+  WITHDRAWN
+}
+
+model FeatureCompletion {
+  id        String   @id @default(cuid())
+  studentId String
+  feature   String   // "resume", "roadmap", "mentor", "skill_gap"
+  completed Boolean  @default(false)
+  completedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, feature])
+  @@index([studentId])
+}
+model Student {
+  // ... existing fields
+  featureCompletions FeatureCompletion[]
 }

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X } from "lucide-react";
+import { useSession } from "next-auth/react";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
@@ -15,30 +16,12 @@ const NAV_ITEMS = [
   { name: "Contact", href: "/contact" },
 ] as const;
 
-interface SessionUser {
-  id: string;
-  name?: string | null;
-  role?: "STUDENT" | "MENTOR" | "ADMIN";
-}
-
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [user, setUser] = useState<SessionUser | null>(null);
+  const { data: session } = useSession();
+  const user = session?.user ?? null;
   const pathname = usePathname();
 
-  // ✅ Optional: hydration-safe auth fetch
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/auth/me", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => !cancelled && setUser(data?.user ?? null))
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  // ✅ Lock body scroll when mobile menu is open
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? "hidden" : "";
     return () => {
@@ -46,7 +29,6 @@ export default function Navbar() {
     };
   }, [mobileOpen]);
 
-  // ✅ Close mobile menu on route change
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
@@ -57,7 +39,6 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-slate-950/70 backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-        {/* ✅ Logo */}
         <Link
           href="/"
           className="flex items-center gap-3"
@@ -74,7 +55,6 @@ export default function Navbar() {
           </div>
         </Link>
 
-        {/* ✅ Desktop nav */}
         <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
           {NAV_ITEMS.map((item) => {
             const active = isActive(item.href);
@@ -103,13 +83,12 @@ export default function Navbar() {
           })}
         </nav>
 
-        {/* ✅ Desktop auth area */}
         <div className="hidden items-center gap-3 md:flex">
           {user ? (
             <>
               <Link
                 href={
-                  user.role === "MENTOR"
+                  (user as any).role === "MENTOR"
                     ? "/mentor/dashboard"
                     : "/student/dashboard"
                 }
@@ -144,7 +123,6 @@ export default function Navbar() {
           )}
         </div>
 
-        {/* ✅ Mobile toggle */}
         <button
           onClick={() => setMobileOpen((v) => !v)}
           className="rounded-lg p-2 text-white transition hover:bg-white/5 md:hidden"
@@ -156,7 +134,6 @@ export default function Navbar() {
         </button>
       </div>
 
-      {/* ✅ Mobile menu (animated) */}
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
@@ -196,7 +173,7 @@ export default function Navbar() {
                 <>
                   <Link
                     href={
-                      user.role === "MENTOR"
+                      (user as any).role === "MENTOR"
                         ? "/mentor/dashboard"
                         : "/student/dashboard"
                     }

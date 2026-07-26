@@ -14,9 +14,7 @@ import Testimonials from "@/components/home/Testimonials";
 import CTASection from "@/components/home/CTASection";
 
 import { SectionSkeleton } from "@/components/ui/Skeleton";
-import { AnalyticsTracker } from "@/components/AnalyticsTracker";
 
-// ✅ SEO: rich metadata for the homepage
 export const metadata: Metadata = {
   title: "FuturePath — AI Career Intelligence Platform",
   description:
@@ -59,15 +57,11 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <>
-      {/* ✅ Fire page-view analytics on mount (client component) */}
-      <AnalyticsTracker />
-
       <Navbar />
 
       <main>
         <Hero />
 
-        {/* ✅ Suspense fallback for any data-fetching section */}
         <Suspense fallback={<SectionSkeleton />}>
           <TrustedCompanies />
         </Suspense>
