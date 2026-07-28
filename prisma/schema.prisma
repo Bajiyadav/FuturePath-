@@ -32,6 +32,8 @@ model User {
   student            Student?
   passwordResets     PasswordResetToken[] // ✅ Relation
   careerApplications CareerApplication[]
+  resumeAnalyses     ResumeAnalysis[]
+ 
 
   @@index([role])
   @@index([deletedAt])
@@ -114,12 +116,12 @@ model Student {
   updatedAt      DateTime        @updatedAt
   deletedAt      DateTime? // ✅ Soft delete
 
-  assessments  Assessment[]
-  bookings     Booking[]
-  certificates Certificate[]
-  roadmaps     Roadmap[]
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-
+  assessments        Assessment[]
+  bookings           Booking[]
+  certificates       Certificate[]
+  roadmaps           Roadmap[]
+ featureCompletions FeatureCompletion[]
+ user               User @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@index([deletedAt])
   @@index([createdAt])
 }
@@ -507,7 +509,20 @@ model FeatureCompletion {
   @@unique([studentId, feature])
   @@index([studentId])
 }
-model Student {
-  // ... existing fields
-  featureCompletions FeatureCompletion[]
+
+model ResumeAnalysis {
+  id            String   @id @default(cuid())
+  userId        String
+  fileName      String
+  score         Int
+  wordCount     Int
+  skillsFound   String[]
+  sectionsFound String[]
+  fullAnalysis  Json
+  createdAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, createdAt])
 }
